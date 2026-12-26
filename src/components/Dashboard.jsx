@@ -11,22 +11,41 @@ import {
   X
 } from "lucide-react";
 
-function Dashboard({ tasks, addTask, deleteTask, toggleTask, editTask }) {
+function Dashboard({
+  tasks,
+  addTask,
+  deleteTask,
+  toggleTask,
+  editTask,
+  searchTerm
+}) {
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [filter, setFilter] = useState("All");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
 
+  // Task statistics
   const completed = tasks.filter((task) => task.completed).length;
   const pending = tasks.length - completed;
 
+  // Search and filter functionality
   const filteredTasks = tasks.filter((task) => {
-    if (filter === "Completed") return task.completed;
-    if (filter === "Pending") return !task.completed;
-    return true;
+    const search = (searchTerm || "").toLowerCase().trim();
+
+    const matchesFilter =
+      filter === "All" ||
+      (filter === "Completed" && task.completed) ||
+      (filter === "Pending" && !task.completed);
+
+    const matchesSearch =
+      (task.title || "").toLowerCase().includes(search) ||
+      (task.description || "").toLowerCase().includes(search);
+
+    return matchesFilter && matchesSearch;
   });
 
+  // Add and update task
   const handleSubmit = (e) => {
     e.preventDefault();
 
@@ -37,7 +56,7 @@ function Dashboard({ tasks, addTask, deleteTask, toggleTask, editTask }) {
       description: description.trim()
     };
 
-    if (editingId) {
+    if (editingId !== null) {
       editTask(editingId, taskData);
     } else {
       addTask(taskData);
@@ -46,6 +65,7 @@ function Dashboard({ tasks, addTask, deleteTask, toggleTask, editTask }) {
     resetForm();
   };
 
+  // Reset form
   const resetForm = () => {
     setTitle("");
     setDescription("");
@@ -53,9 +73,10 @@ function Dashboard({ tasks, addTask, deleteTask, toggleTask, editTask }) {
     setShowForm(false);
   };
 
+  // Edit task
   const startEdit = (task) => {
     setTitle(task.title);
-    setDescription(task.description);
+    setDescription(task.description || "");
     setEditingId(task.id);
     setShowForm(true);
   };
@@ -63,17 +84,26 @@ function Dashboard({ tasks, addTask, deleteTask, toggleTask, editTask }) {
   return (
     <div className="dashboard">
 
+      {/* Welcome Section */}
       <div className="welcome-section">
         <div>
           <h1>Welcome back! 👋</h1>
           <p>Here's what's happening with your tasks today.</p>
         </div>
 
-        <button className="add-button" onClick={() => setShowForm(true)}>
-          <Plus size={18} /> Add New Task
+        <button
+          className="add-button"
+          onClick={() => {
+            resetForm();
+            setShowForm(true);
+          }}
+        >
+          <Plus size={18} />
+          Add New Task
         </button>
       </div>
 
+      {/* Statistics */}
       <div className="stats-grid">
 
         <div className="stat-card">
@@ -102,6 +132,7 @@ function Dashboard({ tasks, addTask, deleteTask, toggleTask, editTask }) {
 
       </div>
 
+      {/* Tasks Section */}
       <section className="tasks-section" id="tasks">
 
         <div className="tasks-header">
@@ -110,11 +141,16 @@ function Dashboard({ tasks, addTask, deleteTask, toggleTask, editTask }) {
             <p>Keep track of your daily activities.</p>
           </div>
 
+          {/* Filters */}
           <div className="filter-buttons">
             {["All", "Pending", "Completed"].map((item) => (
               <button
                 key={item}
-                className={filter === item ? "filter active-filter" : "filter"}
+                className={
+                  filter === item
+                    ? "filter active-filter"
+                    : "filter"
+                }
                 onClick={() => setFilter(item)}
               >
                 {item}
@@ -123,11 +159,20 @@ function Dashboard({ tasks, addTask, deleteTask, toggleTask, editTask }) {
           </div>
         </div>
 
+        {/* Add/Edit Form */}
         {showForm && (
           <form className="task-form" onSubmit={handleSubmit}>
+
             <div className="form-heading">
-              <h3>{editingId ? "Edit Task" : "Create New Task"}</h3>
-              <button type="button" className="close-button" onClick={resetForm}>
+              <h3>
+                {editingId !== null ? "Edit Task" : "Create New Task"}
+              </h3>
+
+              <button
+                type="button"
+                className="close-button"
+                onClick={resetForm}
+              >
                 <X size={20} />
               </button>
             </div>
@@ -148,60 +193,107 @@ function Dashboard({ tasks, addTask, deleteTask, toggleTask, editTask }) {
             />
 
             <button className="add-button" type="submit">
-              {editingId ? "Update Task" : "Save Task"}
+              {editingId !== null ? "Update Task" : "Save Task"}
             </button>
+
           </form>
         )}
 
+        {/* Task List */}
         <div className="task-list">
 
           {filteredTasks.length === 0 ? (
+
             <div className="empty-state">
               <ListTodo size={40} />
-              <h3>No tasks found</h3>
-              <p>Add a task to get started.</p>
+
+              <h3>
+                {searchTerm
+                  ? "No matching tasks found"
+                  : "No tasks found"}
+              </h3>
+
+              <p>
+                {searchTerm
+                  ? "Try another search keyword."
+                  : "Add a task to get started."}
+              </p>
             </div>
+
           ) : (
+
             filteredTasks.map((task) => (
+
               <div className="task-card" key={task.id}>
 
+                {/* Complete Button */}
                 <button
                   className="complete-button"
                   onClick={() => toggleTask(task.id)}
                   title="Toggle completion"
                 >
-                  {task.completed
-                    ? <CheckCircle2 color="#16a34a" size={23} />
-                    : <Circle size={23} />
-                  }
+                  {task.completed ? (
+                    <CheckCircle2 color="#16a34a" size={23} />
+                  ) : (
+                    <Circle size={23} />
+                  )}
                 </button>
 
+                {/* Task Details */}
                 <div className="task-info">
-                  <h3 className={task.completed ? "completed-title" : ""}>
+
+                  <h3
+                    className={
+                      task.completed ? "completed-title" : ""
+                    }
+                  >
                     {task.title}
                   </h3>
-                  <p>{task.description || "No description provided"}</p>
-                  <span className={task.completed ? "status completed-status" : "status pending-status"}>
+
+                  <p>
+                    {task.description || "No description provided"}
+                  </p>
+
+                  <span
+                    className={
+                      task.completed
+                        ? "status completed-status"
+                        : "status pending-status"
+                    }
+                  >
                     {task.completed ? "Completed" : "Pending"}
                   </span>
+
                 </div>
 
+                {/* Edit and Delete */}
                 <div className="task-actions">
-                  <button onClick={() => startEdit(task)} title="Edit task">
+
+                  <button
+                    onClick={() => startEdit(task)}
+                    title="Edit task"
+                  >
                     <Pencil size={17} />
                   </button>
 
-                  <button onClick={() => deleteTask(task.id)} title="Delete task">
+                  <button
+                    onClick={() => deleteTask(task.id)}
+                    title="Delete task"
+                  >
                     <Trash2 size={17} />
                   </button>
+
                 </div>
 
               </div>
+
             ))
+
           )}
 
         </div>
       </section>
+
     </div>
   );
 }
